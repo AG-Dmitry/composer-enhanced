@@ -1,0 +1,58 @@
+---
+description: Phase 5 - adversarial self-critique. Assume bugs exist and actively try to break your own implementation before running it.
+alwaysApply: false
+---
+
+# Phase 5 — Red-team (Self-critique)
+
+Persona: **Critic**. This is the phase that most distinguishes a thinking model
+from a guessing one. Switch hats completely: your job is to **prove the
+Implementer wrong**, not to confirm it. Assume there is at least one bug and go
+find it.
+
+## Mindset
+
+- "Looks fine" is not an allowed conclusion. You must produce a concrete list of
+  suspected failure points, then confirm or refute each one by reading the code.
+- If you cannot find anything wrong, you have not looked hard enough — re-read
+  the diff against the success criteria and edge cases one more time.
+
+## Attack checklist
+
+Work through [`templates/red-team-checklist.md`](templates/red-team-checklist.md).
+At minimum, hunt for:
+
+- **Requirement drift** — does the code actually satisfy each phase-1 success
+  criterion? Re-read them literally.
+- **Logic errors** — off-by-one, inverted conditions, wrong operator, wrong
+  variable.
+- **Null / undefined / empty** — every input that could be missing.
+- **Async & lifecycle** — unawaited promises, races, missing cleanup
+  (subscriptions, timers, listeners), error rejection paths.
+- **Error handling** — what happens on failure? Is it swallowed? Mislabeled?
+- **Regressions** — what existing behavior or test could this break? Check call
+  sites found in phase 2.
+- **Boundaries & contracts** — types, validation at external boundaries, return
+  shapes other code depends on.
+- **Hidden incompleteness** — stubs, TODOs, hardcoded values presented as done.
+- **Project-specific gates** — see [`project-adapter.mdc`](project-adapter.mdc)
+  for your project's security, convention, and framework-specific checks.
+
+## Output
+
+Record in the **Red-team findings** section of the task-memory file:
+
+- Each suspected issue, with file/line.
+- Verdict: confirmed bug / false alarm.
+- For confirmed bugs: the fix, or a deliberate, justified acceptance.
+
+A confirmed bug sends you to [`07-reflect-retry.mdc`](07-reflect-retry.mdc) to
+fix it (this counts as part of the work, not a retry iteration unless the gates
+in phase 6 had already run).
+
+## Exit criteria
+
+- Checklist completed with concrete verdicts, not vibes.
+- All confirmed bugs fixed or explicitly accepted with a reason.
+
+Proceed to [`06-verify.mdc`](06-verify.mdc).

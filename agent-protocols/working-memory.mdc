@@ -1,0 +1,70 @@
+---
+description: Cross-cutting protocol - offload durable state to a per-task memory file to virtually expand the context window and prevent decision drift.
+alwaysApply: false
+---
+
+# Working Memory
+
+## Why
+
+A cheap model has a finite context window. When it fills up, early decisions
+(the "why" of a design choice) quietly evaporate. Later in the same task, the
+model re-examines those choices from scratch — and may reverse them
+inconsistently, creating the flip-flop / oscillation failure mode.
+
+The working-memory file acts as durable, structured external state. It survives
+context compaction and model resets. Writing to it forces the model to distil
+its decisions explicitly, which itself improves quality (externalizing = understanding).
+
+## File
+
+One file per task at `.cursor/agent-memory/<task-slug>.md`.
+
+- Template: [`templates/task-memory.md`](templates/task-memory.md).
+- **Not committed to git** — add `.cursor/agent-memory/` to `.gitignore`.
+- Lifecycle: create in phase 1, update throughout, discard or archive when done.
+
+## Sections
+
+| Section | When to fill |
+|---------|-------------|
+| **Goal** | Phase 1 |
+| **Success criteria** | Phase 1 |
+| **Non-goals** | Phase 1 |
+| **Complexity** | Phase 1 |
+| **Open questions** | Phase 1 + updated continuously |
+| **File ledger** | Phase 2 (path → summary + relevant line ranges) |
+| **Decision log** | Phase 3 (chosen approach + rejected alternatives) |
+| **Iteration log** | Phase 4-7 (what changed + gate outcomes) |
+| **Red-team findings** | Phase 5 |
+| **Self-report** | Phase 6 on pass |
+
+## Rules
+
+- Distil, do not dump. Write the key decision, not the full reasoning chain.
+- Always update before a context boundary (compaction, end of chat, model reset).
+- Before the iteration-3 re-plan checkpoint, re-read the entire file to
+  restore full context.
+- Use the git drift check (below) to verify your file-ledger is still accurate
+  before trusting it in a retry.
+- **Context hygiene beats volume.** A working-memory file that forces you to
+  distil is more valuable than pasting raw output. Keep the live context window
+  lean — prune irrelevant history and long raw outputs; summarize; send only
+  high-signal tokens. Context rot (window stuffed with low-signal content)
+  degrades a cheap model's attention faster than token-count alone suggests.
+
+## Git drift check
+
+Run this at the start of each retry iteration or after any context compaction to
+discover files changed since the file ledger was written:
+
+```bash
+npx tsx .cursor/rules/agent-protocols/scripts/verify.ts drift
+# or manually:
+git status --porcelain
+git diff --name-only HEAD
+```
+
+Any file that appears in the diff but not in your ledger (or is listed but you
+have not re-read since the change) should be re-read before you rely on your
+memory of its contents.

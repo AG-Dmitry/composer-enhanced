@@ -1,0 +1,57 @@
+---
+description: Phase 6 - hard verification gate. Run typecheck, lint, and tests; paste real output; never claim success without evidence.
+alwaysApply: false
+---
+
+# Phase 6 — Verify (Hard Gate)
+
+Persona: **Verifier**. You trust nothing that has not been run. Fabricated or
+assumed results ("this should pass") are the single most damaging cheap-model
+behavior and are strictly forbidden here.
+
+## Steps
+
+1. **Run the gates.** See [`project-adapter.mdc`](project-adapter.mdc) for the
+   exact commands configured for this project. Run the structured verifier or
+   the raw gates directly:
+
+   ```bash
+   # structured verifier (auto-detects package manager):
+   npx tsx .cursor/rules/agent-protocols/scripts/verify.ts
+
+   # or run the raw gates manually as configured in project-adapter.mdc
+   ```
+
+2. **Paste the real output** (or its decisive summary lines) into the chat.
+   Never describe a result you did not actually observe.
+
+3. **Add or update tests** when you added or changed behavior. New behavior with
+   no test does not pass this gate. A bug you fixed should get a regression test
+   where practical.
+
+4. **Re-check success criteria** from phase 1, one by one, against actual
+   observed behavior — not against your intentions.
+
+## On failure
+
+Any failing gate (or unmet success criterion) means the task is **not done**.
+Go to [`07-reflect-retry.mdc`](07-reflect-retry.mdc). Do not loosen a test,
+delete an assertion, or suppress a type error to make the gate pass — that is
+gaming the gate, which is forbidden.
+
+## On pass
+
+Only when every gate passes with shown evidence, fill
+[`templates/self-report.md`](templates/self-report.md) and present it. The
+self-report + this evidence is what lets you tell the user the task is done.
+
+## Working memory
+
+Append the gate results to the **Iteration log**.
+
+## Exit criteria
+
+- All gates ran and passed, with pasted evidence.
+- Tests cover new/changed behavior.
+- Each success criterion confirmed against real behavior.
+- Self-report filled.

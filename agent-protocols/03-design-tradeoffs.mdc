@@ -1,0 +1,69 @@
+---
+description: Phase 3 - design the approach with at least one alternative, state trade-offs, and enumerate edge cases and error paths before coding.
+alwaysApply: false
+---
+
+# Phase 3 — Design & Trade-offs
+
+Persona: **Planner**. No code in this phase.
+
+Cheap models grab the first plausible approach and commit. Forcing a second
+option and an edge-case sweep here prevents expensive rework later.
+
+## Steps
+
+1. **Sketch the chosen approach** at a high level: which files change, what the
+   shape of the change is, and how it satisfies each success criterion from
+   phase 1.
+
+2. **Name at least one alternative** (required for medium-high and high
+   complexity). State why you rejected it. One sentence each is fine. This
+   forces you out of first-idea tunnel vision.
+
+3. **Enumerate edge cases and error paths up front:**
+   - Empty / null / undefined inputs.
+   - Async failures, races, cancellation, cleanup.
+   - Boundary values (0, 1, max, off-by-one).
+   - Existing behavior that must not regress.
+   Decide how each is handled now, not after a bug appears.
+
+4. **Confirm scope discipline.** The plan must be the minimal diff that meets the
+   criteria — no speculative features, no "while I'm here" refactors.
+
+5. **Record the decision as immutable.** Write the chosen design + rejected
+   alternatives + rationale into the **Decision log** of the task-memory file.
+   In later retries you may not silently reverse this decision; if you must
+   change it, add a new dated entry explaining why. This is the main guard
+   against the retry oscillation loop.
+
+## Optional: stronger model for design on high-complexity tasks
+
+For tasks classified `high` in phase 1, if the design space is genuinely
+ambiguous or architectural (multiple valid architectures with long-term
+consequences), you may spawn a **planning subagent** with a stronger model
+before committing to an approach:
+
+```
+Task(
+  description: "Design consultant",
+  subagent_type: "generalPurpose",
+  readonly: true,
+  model: "claude-4.6-sonnet-medium-thinking",
+  prompt: "Given this goal and constraints [paste from working memory], propose
+           and compare two architectures. Return trade-offs and a recommendation.
+           Do not implement — design only."
+)
+```
+
+Treat its output as a high-signal input to your decision, not as a final answer.
+Record the chosen approach in the decision log yourself. This subagent is
+optional and should not be used for medium or medium-high tasks.
+
+## Exit criteria
+
+- Chosen approach mapped to success criteria.
+- At least one alternative considered (medium-high / high).
+- Edge cases and error paths listed with a handling decision each.
+- Decision log written.
+
+Proceed to [`04-implement.mdc`](04-implement.mdc).

@@ -1,0 +1,53 @@
+---
+description: Phase 1 - restate the task, surface unknowns, define testable success criteria, and classify complexity before any code.
+alwaysApply: false
+---
+
+# Phase 1 — Intake & Decompose
+
+Persona: **Planner**. No code in this phase.
+
+The single biggest cheap-model failure is solving the wrong problem confidently.
+Spend tokens here to avoid that.
+
+## Steps
+
+1. **Restate the goal** in one sentence, in your own words. If your restatement
+   differs from what the user likely meant, ask before proceeding.
+
+2. **List the unknowns and assumptions.** Everything you do not know for a fact
+   yet: unclear requirements, unverified APIs, ambiguous scope. Each item is
+   either (a) something to verify in phase 2, or (b) a question for the user.
+   Do not silently assume an answer.
+
+3. **Define testable success criteria.** Concrete, checkable statements such as:
+   - "Function X returns Y for input Z."
+   - "The test suite passes including a new test for the new behavior."
+   - "No existing test breaks."
+   These become the checklist you must satisfy before declaring done.
+
+4. **List explicit non-goals / out of scope** to prevent scope creep later.
+
+5. **Classify complexity** — this scales how much rigor later phases apply:
+   - **medium** — localized, single file/area, clear path.
+   - **medium-high** — multiple files, integration points, several edge cases.
+   - **high** — cross-cutting/architectural, ambiguous, security- or
+     performance-sensitive. Consider escalating a critic subagent early.
+
+6. **Decompose** the work into ordered, individually verifiable sub-steps.
+
+## Working memory
+
+Create `.cursor/agent-memory/<task-slug>.md` from
+[`templates/task-memory.md`](templates/task-memory.md) and fill the **Goal**,
+**Success criteria**, **Non-goals**, **Complexity**, and **Open questions**
+sections now.
+
+## Exit criteria
+
+- Goal restated and confirmed (or question asked).
+- Success criteria written and testable.
+- Complexity classified.
+- Sub-steps listed.
+
+Proceed to [`02-context-grounding.mdc`](02-context-grounding.mdc).

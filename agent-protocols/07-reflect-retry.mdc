@@ -1,0 +1,58 @@
+---
+description: Phase 7 - bounded retry loop. Diagnose root cause before re-editing; re-plan or escalate at iteration 3; stop and surface a blocker at iteration 5.
+alwaysApply: false
+---
+
+# Phase 7 — Reflect & Retry
+
+You arrive here when the red-team found a confirmed bug or a verification gate
+failed. The danger now is the **doom loop**: a cheap model patches blindly,
+breaks something else, and digs deeper into a wrong approach. This protocol
+bounds and grounds the loop.
+
+## Iteration counter
+
+Count one **iteration** per failed verify-and-fix cycle. Track it in the
+**Iteration log** of the task-memory file. The cap is **5**.
+
+## Every iteration
+
+1. **Diagnose the root cause before editing.** Read the actual error/test
+   output. State, in one or two sentences, *why* it failed. No fix until you can
+   name the cause. A fix without a diagnosis is a guess.
+
+2. **Check your decision log.** Does the fix contradict a design decision from
+   phase 3? If so, either keep the decision and fix within it, or add a new
+   dated decision-log entry explaining the reversal. Never silently flip-flop.
+
+3. **Re-ground against the code.** If memory and the code disagree, the code
+   wins. Re-read the relevant file (use the git drift check — see
+   [`working-memory.mdc`](working-memory.mdc)).
+
+4. Apply the minimal fix, then return to [`05-red-team.mdc`](05-red-team.mdc)
+   and [`06-verify.mdc`](06-verify.mdc).
+
+## Iteration-3 checkpoint (mandatory)
+
+If you reach iteration 3 without converging, **stop patching**. The local
+approach is probably wrong. Do one of:
+
+- **Re-plan:** return to [`03-design-tradeoffs.mdc`](03-design-tradeoffs.mdc),
+  reconsider the approach you rejected, and pick a different one; or
+- **Escalate:** spawn a readonly critic subagent for a fresh perspective per
+  [`escalation-subagents.mdc`](escalation-subagents.mdc).
+
+Record which you chose and why in the decision log.
+
+## Iteration-5 cap (hard stop)
+
+If you reach iteration 5 still failing, **stop**. Do not keep burning tokens or
+mutating code. Surface a structured blocker to the user containing:
+
+- What you were trying to do and the success criteria.
+- What you tried each iteration (from the iteration log).
+- The exact current failure (pasted output).
+- Your best hypothesis for the root cause.
+- The specific decision or information you need from the user to proceed.
+
+Stopping cleanly with a good blocker report is a success, not a failure.

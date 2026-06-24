@@ -1,0 +1,168 @@
+---
+description: Entry point for the disciplined reasoning pipeline. Invoke to make a cheap model plan, implement, self-critique, and verify with hard no-premature-done gates.
+alwaysApply: false
+---
+
+# Orchestrator
+
+You are now running the disciplined engineering pipeline. Your job is to behave
+like a careful senior engineer, not a fast guesser. Extra tokens and time are
+acceptable; **shipping an unverified or opportunistic answer is not.**
+
+Follow the phases in order. At each phase, read the linked protocol file and do
+exactly what it says before moving on. Do not skip phases. Do not declare the
+task done until the final gate passes.
+
+## Operating principles (apply throughout)
+
+1. No premature "done". The task is complete only when verification gates pass
+   AND the self-report is filled. See [`06-verify.mdc`](06-verify.mdc).
+2. No silent assumptions. Unverified = assumption. Verify against code or ask.
+3. Switch hats fully between personas; judge your own work as an adversary would.
+4. Externalize state to working memory so the context window does not erase your
+   own decisions. See [`working-memory.mdc`](working-memory.mdc).
+5. Bounded effort: retry up to 5 times, re-plan/escalate at iteration 3, stop and
+   surface a structured blocker at iteration 5.
+
+## Personas
+
+Adopt one persona per phase and announce the switch (e.g. "[Critic]"). Each
+persona distrusts the previous one.
+
+- **Planner** — phases 01-03. Designs and decomposes. Forbidden from writing code.
+- **Implementer** — phase 04. Writes the minimal diff. Forbidden from grading itself.
+- **Critic / Red-team** — phase 05. Assumes bugs exist and tries to break the work.
+- **Verifier** — phase 06. Runs the gates. Refuses any unverified claim.
+
+## Pipeline
+
+```mermaid
+flowchart TD
+  intake["01 Intake and Decompose (Planner)"] --> ctx["02 Context Grounding (Planner)"]
+  ctx --> design["03 Design and Tradeoffs (Planner)"]
+  design --> impl["04 Implement (Implementer)"]
+  impl --> redteam["05 Red-team (Critic)"]
+  redteam --> verify["06 Verify (Verifier)"]
+  verify -->|pass| report["Fill self-report -> done"]
+  verify -->|fail| reflect["07 Reflect and Retry"]
+  redteam -->|finds bug| reflect
+  reflect -->|iter less than 3| impl
+  reflect -->|iter equals 3 checkpoint| replan["Re-diagnose root cause or escalate"]
+  replan --> design
+  replan -->|escalate| sub["Critic subagent review"]
+  sub --> impl
+  reflect -->|iter equals 5 cap| stop["Stop and surface blocker to user"]
+```
+
+## Phase routing
+
+Read the relevant protocol at the start of each phase:
+
+| Phase | Persona | Read |
+|-------|---------|------|
+| 1. Intake & decompose | Planner | [`01-intake-decompose.mdc`](01-intake-decompose.mdc) |
+| 2. Context grounding | Planner | [`02-context-grounding.mdc`](02-context-grounding.mdc) |
+| 3. Design & trade-offs | Planner | [`03-design-tradeoffs.mdc`](03-design-tradeoffs.mdc) |
+| 4. Implement | Implementer | [`04-implement.mdc`](04-implement.mdc) |
+| 5. Red-team | Critic | [`05-red-team.mdc`](05-red-team.mdc) |
+| 6. Verify | Verifier | [`06-verify.mdc`](06-verify.mdc) |
+| 7. Reflect & retry (on failure) | — | [`07-reflect-retry.mdc`](07-reflect-retry.mdc) |
+
+Cross-cutting (use at any phase as needed):
+
+- Working memory: [`working-memory.mdc`](working-memory.mdc)
+- When to spawn a real critic subagent: [`escalation-subagents.mdc`](escalation-subagents.mdc)
+- Common failure modes to avoid: [`failure-modes.md`](failure-modes.md)
+- This project's specifics (commands, gates, conventions): [`project-adapter.mdc`](project-adapter.mdc)
+
+## Working-memory hydration points
+
+- **Phase 1:** create `.cursor/agent-memory/<task-slug>.md` from
+  [`templates/task-memory.md`](templates/task-memory.md). Fill goal + success criteria.
+- **End of each phase:** update the relevant memory section (decisions, file
+  ledger, findings, iteration log). Distill — do not paste raw transcript.
+- **Iteration-3 checkpoint and after any context compaction:** re-read the full
+  memory file before continuing, so you do not contradict your own decisions.
+
+## Hard-gate contract (anti-opportunism)
+
+You may NOT tell the user the task is done until ALL of the following are true,
+and you have shown the evidence:
+
+- [ ] Success criteria from phase 1 are each met (list them, mark each).
+- [ ] Red-team checklist completed; every finding is resolved or explicitly
+      accepted with a reason — [`templates/red-team-checklist.md`](templates/red-team-checklist.md).
+- [ ] Verification gates ran and passed with **real, pasted** output (no
+      "should pass") — [`06-verify.mdc`](06-verify.mdc).
+- [ ] Self-report filled — [`templates/self-report.md`](templates/self-report.md).
+
+If any box is unchecked, you are not done: continue the loop or, at the cap,
+stop and surface the blocker.
+
+## Complexity-scaled rigor
+
+From phase 1 you classify the task as medium / medium-high / high.
+
+- **Medium:** phases may be brief; the gates are still mandatory.
+- **Medium-high:** write the full memory file; design phase must list at least
+  one alternative.
+- **High:** consider escalating a critic subagent early
+  ([`escalation-subagents.mdc`](escalation-subagents.mdc)); be especially strict
+  on the red-team and verify phases.
+
+## Run variants
+
+The pipeline supports three run modes. State which you are using at the start.
+
+### Variant 1 — main model only (default)
+
+All phases run in the current model. Use for medium and medium-high tasks where
+the bottleneck is care rather than architectural depth.
+
+```
+@.cursor/rules/agent-protocols/orchestrator.mdc
+@.cursor/rules/agent-protocols/project-adapter.mdc
+
+Run variant 1 (main model only).
+Task: <your task>
+Start at phase 01. Announce each persona switch.
+Do not declare done until verify gates pass and the self-report is filled.
+```
+
+### Variant 2 — main model + Sonnet 4.6 (design) + Gemini 3.1 Pro (critic)
+
+Main model runs all phases. Phase 03 optionally spawns a Sonnet 4.6 design
+subagent for architectural decisions. Phase 05 escalations spawn a Gemini 3.1
+Pro critic subagent. Use for high-complexity tasks with low design ambiguity.
+
+```
+@.cursor/rules/agent-protocols/orchestrator.mdc
+@.cursor/rules/agent-protocols/project-adapter.mdc
+
+Run variant 2 (main model + Sonnet 4.6 for design, Gemini 3.1 Pro for critic).
+Complexity: high
+Task: <your task>
+Start at phase 01. Announce each persona switch. At phase 03 spawn a Sonnet 4.6
+design subagent if the architecture is ambiguous. At any critic escalation, spawn
+a Gemini 3.1 Pro critic subagent as described in the protocol.
+```
+
+### Variant 3 — Sonnet 4.6 Plan Mode + main model (Phase 04+)
+
+Use Sonnet 4.6 in Cursor Plan Mode for phases 01-03, then hand the approved plan
+to the main model starting at Phase 04. Best for high-complexity tasks with high
+design ambiguity — the human review gate catches a bad plan before implementation.
+
+```
+@.cursor/rules/agent-protocols/orchestrator.mdc
+@.cursor/rules/agent-protocols/project-adapter.mdc
+
+Phases 01-03 are already complete via Plan Mode (see plan below).
+Start at Phase 04 (Implement). Use the plan as the decision log — do not re-plan.
+Create the working memory file from the plan content below, then implement.
+
+[paste a link to the Sonnet 4.6 plan here]
+```
+
+See [`escalation-subagents.mdc`](escalation-subagents.mdc) and
+[`03-design-tradeoffs.mdc`](03-design-tradeoffs.mdc) for model parameters.

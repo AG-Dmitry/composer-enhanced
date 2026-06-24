@@ -1,0 +1,153 @@
+---
+description: Project-specific adapter — inject your commands, docs, and security gates into the generic pipeline phases.
+alwaysApply: false
+---
+
+# Project Adapter
+
+This is the **only file that needs editing** when adding the protocol to a new
+project. The core phase files (01–07, working-memory, escalation) are generic
+and should not need modification.
+
+Replace every `FILL_IN_*` placeholder below with your project's specifics.
+Delete comment lines starting with `<!-- -->` once filled in.
+
+---
+
+## Verify commands
+
+These commands are run by the **Verifier** (phase 06) and by `scripts/verify.ts`.
+Update the `GATES` array in `scripts/verify.ts` to match if they differ from the
+defaults.
+
+```bash
+# Typecheck
+FILL_IN_TYPECHECK_COMMAND   # e.g. pnpm typecheck   | npm run tsc   | yarn tsc --noEmit
+
+# Lint
+FILL_IN_LINT_COMMAND        # e.g. pnpm lint        | npm run lint  | yarn eslint src
+
+# Tests (CI-safe: no watch, exit on first failure is OK)
+FILL_IN_TEST_COMMAND        # e.g. pnpm test:ci     | npm test      | yarn jest --ci
+```
+
+<!-- Update the GATES array in scripts/verify.ts to match these. -->
+
+---
+
+## Documentation & conventions to consult
+
+List the docs or rule files the **Planner** should open before modifying each
+area. The model reads these in phase 02 (context grounding).
+
+<!-- Example format:
+| Area / path pattern | Read before touching |
+|---|---|
+| src/api/**            | docs/api-contracts.md |
+| src/components/**     | docs/design-system.md |
+| src/stores/**         | docs/state-management.md |
+| src/auth/**           | docs/auth-flow.md, SECURITY.md |
+-->
+
+| Area / path pattern | Read before touching |
+|---|---|
+| FILL_IN_AREA_1 | FILL_IN_DOC_1 |
+| FILL_IN_AREA_2 | FILL_IN_DOC_2 |
+
+---
+
+## Phase 02 — Context grounding additions
+
+Any project-specific reminders for the Planner when gathering context:
+
+<!-- Example:
+- All API response shapes are defined in `src/types/api.ts` — verify there first.
+- Shared utilities live in `src/lib/` — search there before creating a new one.
+- Localization strings are in `src/locales/` — never hardcode UI text.
+-->
+
+- FILL_IN_CONTEXT_NOTE_1
+- FILL_IN_CONTEXT_NOTE_2
+
+---
+
+## Phase 04 — Implementation conventions
+
+The minimal list of conventions the **Implementer** must follow:
+
+<!-- Example:
+- Use `@/` path aliases, never relative paths deeper than one level.
+- No `any` — use `unknown` + narrowing or a concrete type.
+- New types go in `src/types/index.ts`.
+- All colors from `useTheme().colors`; all spacing from `Spacing` constants.
+- UI strings from `src/locales/en.ts` — no hardcoded strings in JSX.
+-->
+
+- FILL_IN_CONVENTION_1
+- FILL_IN_CONVENTION_2
+
+---
+
+## Phase 05 — Red-team: project-specific gates
+
+The **Critic** must check these on every review in addition to the generic
+checklist:
+
+<!-- Examples for different stacks:
+
+React Native / Expo:
+- No secrets in EXPO_PUBLIC_* variables.
+- Auth tokens stored only in expo-secure-store (not AsyncStorage).
+- External URLs validated via Zod (https:// only).
+- Authorization checks are server-side, not client-only.
+
+Node.js / Express API:
+- No secrets in process.env variables exposed to the client.
+- All user inputs validated with Zod before use.
+- SQL queries use parameterized statements.
+- Auth middleware applied to all protected routes.
+
+Generic:
+- No credentials in environment variables committed to version control.
+- All external data validated at the boundary before use.
+- Error messages do not leak implementation details or PII.
+-->
+
+- [ ] FILL_IN_SECURITY_GATE_1
+- [ ] FILL_IN_SECURITY_GATE_2
+- [ ] FILL_IN_SECURITY_GATE_3
+
+---
+
+## Phase 06 — Verification script path
+
+The structured verifier script (relative to project root):
+
+```
+.cursor/rules/agent-protocols/scripts/verify.ts
+```
+
+Run it with:
+
+```bash
+npx tsx .cursor/rules/agent-protocols/scripts/verify.ts
+```
+
+<!-- If your project uses a different runtime (Bun, Deno, ts-node), update the
+     run command here and in the outer README. -->
+
+---
+
+## Stack notes (for subagent context packages)
+
+Brief description of the tech stack for pasting into critic/design subagent
+prompts:
+
+<!-- Example:
+Stack: Expo SDK 56 + expo-router + Zustand 5 + TypeScript strict + pnpm
+Platform: iOS + Android React Native
+Auth: JWT stored in expo-secure-store
+Data layer: Zod-validated REST API responses
+-->
+
+Stack: FILL_IN_STACK_DESCRIPTION

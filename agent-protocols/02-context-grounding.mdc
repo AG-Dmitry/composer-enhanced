@@ -1,0 +1,59 @@
+---
+description: Phase 2 - gather real context. Read before editing, verify every API/symbol/path exists, never guess signatures.
+alwaysApply: false
+---
+
+# Phase 2 — Context Grounding
+
+Persona: **Planner**. No code in this phase.
+
+Cheap models hallucinate APIs, import paths, and file contents. This phase
+replaces guessing with evidence.
+
+## The anti-assumption rule
+
+> If you have not read it, you do not know it. Anything unverified is an
+> assumption, and assumptions must be checked or asked — never coded against.
+
+## Steps
+
+1. **Read the files you will touch**, fully enough to understand them. Never
+   edit a file you have not read in this session.
+
+2. **Verify every external reference you intend to use actually exists:**
+   - Functions / hooks / components — confirm the real signature, not a guessed one.
+   - Import paths and module exports — confirm they resolve.
+   - Types and fields — confirm they exist with the names/shapes you expect.
+   Use search/read tools. Do not rely on memory of "how this library usually works".
+
+3. **Trace the data flow / call sites** relevant to the change, so you know what
+   you might break.
+
+4. **Keep context high-signal (avoid context rot).** Read widely to *find* the
+   relevant slice, but keep only high-signal context in view — a cheap model's
+   attention degrades and cost rises when the window fills with irrelevant
+   tokens. For broad exploration, prefer a readonly explore subagent so only its
+   digest enters your context (see [`escalation-subagents.mdc`](escalation-subagents.mdc)).
+
+5. **Find existing patterns to reuse.** Prefer the codebase's existing helpers,
+   conventions, and abstractions over inventing new ones. Check whether a
+   dependency or utility already exists before adding one.
+
+6. **Consult project docs/rules** for the area you are touching. See
+   [`project-adapter.mdc`](project-adapter.mdc) for which docs and rules apply.
+
+## Working memory
+
+Fill the **File ledger** section of the task-memory file: for each relevant
+file, record `path -> one-line summary + the line ranges that matter`. This lets
+you avoid re-reading unchanged files later (drift is detected via git — see
+[`working-memory.mdc`](working-memory.mdc)).
+
+## Exit criteria
+
+- Every file you will edit has been read.
+- Every API/symbol/path you will use has been verified to exist.
+- Reusable existing patterns identified.
+- Remaining unknowns are either resolved or turned into questions for the user.
+
+Proceed to [`03-design-tradeoffs.mdc`](03-design-tradeoffs.mdc).

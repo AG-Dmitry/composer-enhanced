@@ -1,0 +1,84 @@
+---
+description: When and how to spawn a readonly critic subagent for a fresh perspective, and how to fold its findings back into the pipeline.
+alwaysApply: false
+---
+
+# Escalation & Subagents
+
+Use subagents when the main model has been in the same context too long and has
+lost the objectivity needed to find real bugs, or when an architectural question
+requires deeper reasoning than the main model can reliably provide in a single
+pass.
+
+## When to escalate
+
+| Trigger | Recommended subagent type |
+|---------|--------------------------|
+| Iteration-3 checkpoint: still failing | Critic subagent (readonly) |
+| Phase 03 on a high-complexity/ambiguous task | Design consultant subagent |
+| Phase 05 when confidence in self-critique is low | Critic subagent (readonly) |
+| Pre-submit: security/auth-sensitive change | Security critic subagent |
+
+Do **not** escalate for medium tasks or as a substitute for doing the work in
+phases 01-05.
+
+## Critic subagent (phase 05 escalation, iteration-3 checkpoint)
+
+```
+Task(
+  description: "Critic review",
+  subagent_type: "generalPurpose",
+  readonly: true,
+  model: "gemini-3.1-pro",
+  prompt: "Review the following diff and implementation against these success
+           criteria: [paste from working memory].
+           Assume bugs exist. Hunt for: logic errors, missing nulls, unhandled
+           async paths, requirement drift, regressions, hidden stubs.
+           Return a concrete list of suspected issues (file:line + description).
+           Do NOT implement fixes — findings only."
+)
+```
+
+**Model selection:** `gemini-3.1-pro` is suited for checklist-driven review at
+lower cost. For security-sensitive or highly ambiguous architectural critique,
+you may substitute `claude-4.6-sonnet-medium-thinking`.
+
+## Design consultant subagent (phase 03 optional)
+
+```
+Task(
+  description: "Design consultant",
+  subagent_type: "generalPurpose",
+  readonly: true,
+  model: "claude-4.6-sonnet-medium-thinking",
+  prompt: "Given this goal and constraints [paste from working memory], propose
+           and compare two architectures. Return trade-offs and a recommendation.
+           Do not implement — design only."
+)
+```
+
+Use only for tasks classified `high` in phase 1 where the design space is
+genuinely ambiguous.
+
+## How to fold findings back
+
+1. Read the subagent's output.
+2. For each suspected issue: verify it yourself by reading the relevant code.
+   Do not apply a fix you cannot confirm is correct.
+3. Record your verdicts (confirmed / false alarm) in the **Red-team findings**
+   section of the task-memory file.
+4. For confirmed bugs: apply fixes, then restart the
+   [`05-red-team.mdc`](05-red-team.mdc) → [`06-verify.mdc`](06-verify.mdc) cycle.
+5. Add a dated decision-log entry noting the subagent invocation and its key
+   findings.
+
+## Subagent context package
+
+Give the subagent enough context to be useful. Include:
+
+- The task goal and success criteria (from working memory).
+- The relevant code diff or snippet (not the whole codebase).
+- Any specific concern that triggered the escalation.
+- Explicit scope: what you want it to find (bugs) vs. not do (implement).
+
+Giving too much context increases cost and dilutes focus. Be precise.
